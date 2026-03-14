@@ -1,0 +1,36 @@
+tests:
+  - name: "datetime()"
+    type: "function"
+    description: "Create a datetime value"
+    query: "RETURN datetime('2024-01-15T10:30:00') AS result"
+    expect_success: true
+
+  - name: "date()"
+    type: "function"
+    description: "Create a date value"
+    query: "RETURN date('2024-01-15') AS result"
+    expect_success: true
+
+  - name: "time()"
+    type: "function"
+    description: "Create a time value"
+    query: "RETURN time('10:30:00') AS result"
+    expect_success: true
+
+  - name: "localtime()"
+    type: "function"
+    description: "Create a local time value"
+    query: "RETURN localtime('10:30:00') AS result"
+    expect_success: true
+
+  - name: "localdatetime()"
+    type: "function"
+    description: "Create a local datetime value"
+    query: "RETURN localdatetime('2024-01-15T10:30:00') AS result"
+    expect_success: true
+
+  - name: "duration()"
+    type: "function"
+    description: "Create a duration value"
+    query: "RETURN duration('P1Y2M3D') AS result"
+    expect_success: true

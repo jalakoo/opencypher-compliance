@@ -1,0 +1,96 @@
+tests:
+  - name: "coalesce()"
+    type: "function"
+    description: "Return first non-null value"
+    query: "RETURN coalesce(null, 'hello', 'world') AS result"
+    expected_rows: [["hello"]]
+
+  - name: "head()"
+    type: "function"
+    description: "Return first element of a list"
+    query: "RETURN head([1, 2, 3]) AS result"
+    expected_rows: [[1]]
+
+  - name: "last()"
+    type: "function"
+    description: "Return last element of a list"
+    query: "RETURN last([1, 2, 3]) AS result"
+    expected_rows: [[3]]
+
+  - name: "size()"
+    type: "function"
+    description: "Return size of a list"
+    query: "RETURN size([1, 2, 3]) AS result"
+    expected_rows: [[3]]
+
+  - name: "size() string"
+    type: "function"
+    description: "Return length of a string"
+    query: "RETURN size('hello') AS result"
+    expected_rows: [[5]]
+
+  - name: "toInteger()"
+    type: "function"
+    description: "Convert string to integer"
+    query: "RETURN toInteger('42') AS result"
+    expected_rows: [[42]]
+
+  - name: "toFloat()"
+    type: "function"
+    description: "Convert string to float"
+    query: "RETURN toFloat('3.14') AS result"
+    expected_rows: [[3.14]]
+
+  - name: "toBoolean()"
+    type: "function"
+    description: "Convert string to boolean"
+    query: "RETURN toBoolean('true') AS result"
+    expected_rows: [[true]]
+
+  - name: "toString()"
+    type: "function"
+    description: "Convert value to string"
+    query: "RETURN toString(42) AS result"
+    expected_rows: [["42"]]
+
+  - name: "type()"
+    type: "function"
+    description: "Return relationship type"
+    setup:
+      - "CREATE (:A)-[:KNOWS]->(:B)"
+    query: "MATCH ()-[r:KNOWS]->() RETURN type(r) AS result"
+    expected_rows: [["KNOWS"]]
+    teardown:
+      - "MATCH (n) DETACH DELETE n"
+
+  - name: "id()"
+    type: "function"
+    description: "Return internal node ID"
+    setup:
+      - "CREATE (:IdTest)"
+    query: "MATCH (n:IdTest) RETURN id(n) AS result"
+    expect_success: true
+    teardown:
+      - "MATCH (n:IdTest) DETACH DELETE n"
+
+  - name: "properties()"
+    type: "function"
+    description: "Return properties map of a node"
+    setup:
+      - "CREATE (:PropTest {a: 1, b: 2})"
+    query: "MATCH (n:PropTest) RETURN properties(n) AS result"
+    expect_success: true
+    teardown:
+      - "MATCH (n:PropTest) DETACH DELETE n"
+
+  - name: "timestamp()"
+    type: "function"
+    description: "Return current timestamp"
+    query: "RETURN timestamp() AS result"
+    expect_success: true
+
+  - name: "randomUUID()"
+    type: "function"
+    description: "Return a random UUID"
+    query: "RETURN randomUUID() AS result"
+    expect_success: true

@@ -1,0 +1,78 @@
+tests:
+  - name: "left()"
+    type: "function"
+    description: "Return leftmost characters of a string"
+    query: "RETURN left('hello', 3) AS result"
+    expected_rows: [["hel"]]
+
+  - name: "right()"
+    type: "function"
+    description: "Return rightmost characters of a string"
+    query: "RETURN right('hello', 3) AS result"
+    expected_rows: [["llo"]]
+
+  - name: "trim()"
+    type: "function"
+    description: "Remove leading and trailing whitespace"
+    query: "RETURN trim('  hello  ') AS result"
+    expected_rows: [["hello"]]
+
+  - name: "lTrim()"
+    type: "function"
+    description: "Remove leading whitespace"
+    query: "RETURN lTrim('  hello') AS result"
+    expected_rows: [["hello"]]
+
+  - name: "rTrim()"
+    type: "function"
+    description: "Remove trailing whitespace"
+    query: "RETURN rTrim('hello  ') AS result"
+    expected_rows: [["hello"]]
+
+  - name: "toUpper()"
+    type: "function"
+    description: "Convert to uppercase"
+    query: "RETURN toUpper('hello') AS result"
+    expected_rows: [["HELLO"]]
+
+  - name: "toLower()"
+    type: "function"
+    description: "Convert to lowercase"
+    query: "RETURN toLower('HELLO') AS result"
+    expected_rows: [["hello"]]
+
+  - name: "replace()"
+    type: "function"
+    description: "Replace occurrences in a string"
+    query: "RETURN replace('hello', 'l', 'r') AS result"
+    expected_rows: [["herro"]]
+
+  - name: "substring()"
+    type: "function"
+    description: "Extract substring"
+    query: "RETURN substring('hello', 1, 3) AS result"
+    expected_rows: [["ell"]]
+
+  - name: "split()"
+    type: "function"
+    description: "Split string by delimiter"
+    query: "RETURN split('a,b,c', ',') AS result"
+    expected_rows: [[["a", "b", "c"]]]
+
+  - name: "reverse() string"
+    type: "function"
+    description: "Reverse a string"
+    query: "RETURN reverse('hello') AS result"
+    expected_rows: [["olleh"]]
+
+  - name: "toString() from bool"
+    type: "function"
+    description: "Convert boolean to string"
+    query: "RETURN toString(true) AS result"
+    expected_rows: [["true"]]
+
+  - name: "size() string length"
+    type: "function"
+    description: "Return string length"
+    query: "RETURN size('hello world') AS result"
+    expected_rows: [[11]]

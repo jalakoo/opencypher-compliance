@@ -1,0 +1,73 @@
+tests:
+  - name: "Boolean"
+    type: "data_type"
+    description: "Boolean literal values"
+    query: "RETURN true AS t, false AS f"
+    expected_columns: ["t", "f"]
+    expected_rows: [[true, false]]
+
+  - name: "Integer"
+    type: "data_type"
+    description: "Integer literal"
+    query: "RETURN 42 AS result"
+    expected_rows: [[42]]
+
+  - name: "Float"
+    type: "data_type"
+    description: "Float literal"
+    query: "RETURN 3.14 AS result"
+    expected_rows: [[3.14]]
+
+  - name: "String"
+    type: "data_type"
+    description: "String literal"
+    query: "RETURN 'hello' AS result"
+    expected_rows: [["hello"]]
+
+  - name: "Null"
+    type: "data_type"
+    description: "Null literal"
+    query: "RETURN null AS result"
+    expected_rows: [[null]]
+
+  - name: "List"
+    type: "data_type"
+    description: "List literal"
+    query: "RETURN [1, 2, 3] AS result"
+    expected_rows: [[[1, 2, 3]]]
+
+  - name: "Map"
+    type: "data_type"
+    description: "Map literal"
+    query: "RETURN {name: 'Alice', age: 30} AS result"
+    expect_success: true
+
+  - name: "Node"
+    type: "data_type"
+    description: "Node creation and return"
+    setup:
+      - "CREATE (:DataTypeNode {val: 1})"
+    query: "MATCH (n:DataTypeNode) RETURN n"
+    expect_success: true
+    teardown:
+      - "MATCH (n:DataTypeNode) DETACH DELETE n"
+
+  - name: "Relationship"
+    type: "data_type"
+    description: "Relationship creation and return"
+    setup:
+      - "CREATE (:DTStart)-[:DT_REL {weight: 1}]->(:DTEnd)"
+    query: "MATCH ()-[r:DT_REL]->() RETURN r"
+    expect_success: true
+    teardown:
+      - "MATCH (n) DETACH DELETE n"
+
+  - name: "Path"
+    type: "data_type"
+    description: "Path return"
+    setup:
+      - "CREATE (:PathA)-[:PATH_REL]->(:PathB)"
+    query: "MATCH p=(:PathA)-[:PATH_REL]->(:PathB) RETURN p"
+    expect_success: true
+    teardown:
+      - "MATCH (n) DETACH DELETE n"

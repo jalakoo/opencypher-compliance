@@ -1,0 +1,154 @@
+tests:
+  # --- Numeric ---
+  - name: "abs()"
+    type: "function"
+    description: "Absolute value"
+    query: "RETURN abs(-5) AS result"
+    expected_rows: [[5]]
+
+  - name: "ceil()"
+    type: "function"
+    description: "Ceiling value"
+    query: "RETURN ceil(2.3) AS result"
+    expected_rows: [[3.0]]
+
+  - name: "floor()"
+    type: "function"
+    description: "Floor value"
+    query: "RETURN floor(2.9) AS result"
+    expected_rows: [[2.0]]
+
+  - name: "round()"
+    type: "function"
+    description: "Round to nearest integer"
+    query: "RETURN round(2.5) AS result"
+    expected_rows: [[3.0]]
+
+  - name: "sign()"
+    type: "function"
+    description: "Sign of a number"
+    query: "RETURN sign(-17) AS result"
+    expected_rows: [[-1]]
+
+  - name: "rand()"
+    type: "function"
+    description: "Random number between 0 and 1"
+    query: "RETURN rand() AS result"
+    expect_success: true
+
+  # --- Logarithmic ---
+  - name: "log()"
+    type: "function"
+    description: "Natural logarithm"
+    query: "RETURN log(1) AS result"
+    expected_rows: [[0.0]]
+
+  - name: "log10()"
+    type: "function"
+    description: "Base 10 logarithm"
+    query: "RETURN log10(100) AS result"
+    expected_rows: [[2.0]]
+
+  - name: "exp()"
+    type: "function"
+    description: "Euler's number raised to the power"
+    query: "RETURN exp(0) AS result"
+    expected_rows: [[1.0]]
+
+  - name: "e()"
+    type: "function"
+    description: "Euler's number constant"
+    query: "RETURN e() AS result"
+    expect_success: true
+
+  - name: "sqrt()"
+    type: "function"
+    description: "Square root"
+    query: "RETURN sqrt(25) AS result"
+    expected_rows: [[5.0]]
+
+  # --- Trigonometric ---
+  - name: "sin()"
+    type: "function"
+    description: "Sine"
+    query: "RETURN sin(0) AS result"
+    expected_rows: [[0.0]]
+
+  - name: "cos()"
+    type: "function"
+    description: "Cosine"
+    query: "RETURN cos(0) AS result"
+    expected_rows: [[1.0]]
+
+  - name: "tan()"
+    type: "function"
+    description: "Tangent"
+    query: "RETURN tan(0) AS result"
+    expected_rows: [[0.0]]
+
+  - name: "asin()"
+    type: "function"
+    description: "Arcsine"
+    query: "RETURN asin(0) AS result"
+    expected_rows: [[0.0]]
+
+  - name: "acos()"
+    type: "function"
+    description: "Arccosine"
+    query: "RETURN acos(1) AS result"
+    expected_rows: [[0.0]]
+
+  - name: "atan()"
+    type: "function"
+    description: "Arctangent"
+    query: "RETURN atan(0) AS result"
+    expected_rows: [[0.0]]
+
+  - name: "atan2()"
+    type: "function"
+    description: "Two-argument arctangent"
+    query: "RETURN atan2(0, 1) AS result"
+    expected_rows: [[0.0]]
+
+  - name: "pi()"
+    type: "function"
+    description: "Pi constant"
+    query: "RETURN pi() AS result"
+    expect_success: true
+
+  - name: "degrees()"
+    type: "function"
+    description: "Convert radians to degrees"
+    query: "RETURN degrees(pi()) AS result"
+    expected_rows: [[180.0]]
+
+  - name: "radians()"
+    type: "function"
+    description: "Convert degrees to radians"
+    query: "RETURN radians(180) AS result"
+    expect_success: true
+
+  - name: "haversin()"
+    type: "function"
+    description: "Haversine function"
+    query: "RETURN haversin(0) AS result"
+    expected_rows: [[0.0]]
+
+  # --- Numeric conversion ---
+  - name: "toInteger() from float"
+    type: "function"
+    description: "Convert float to integer"
+    query: "RETURN toInteger(3.7) AS result"
+    expected_rows: [[3]]
+
+  - name: "toFloat() from int"
+    type: "function"
+    description: "Convert integer to float"
+    query: "RETURN toFloat(42) AS result"
+    expected_rows: [[42.0]]
+
+  - name: "toInteger() from bool"
+    type: "function"
+    description: "Convert boolean to integer"
+    query: "RETURN toInteger(true) AS result"
+    expected_rows: [[1]]

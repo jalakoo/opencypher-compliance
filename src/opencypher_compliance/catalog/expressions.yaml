@@ -1,0 +1,37 @@
+tests:
+  - name: "CASE (simple)"
+    type: "expression"
+    description: "Simple CASE expression"
+    query: >
+      RETURN CASE 1
+        WHEN 1 THEN 'one'
+        WHEN 2 THEN 'two'
+        ELSE 'other'
+      END AS result
+    expected_rows: [["one"]]
+
+  - name: "CASE (generic)"
+    type: "expression"
+    description: "Generic CASE expression"
+    query: >
+      RETURN CASE
+        WHEN 1 > 0 THEN 'positive'
+        ELSE 'non-positive'
+      END AS result
+    expected_rows: [["positive"]]
+
+  - name: "List comprehension"
+    type: "expression"
+    description: "Filter and transform a list"
+    query: "RETURN [x IN [1, 2, 3] WHERE x > 1 | x * 2] AS result"
+    expected_rows: [[[4, 6]]]
+
+  - name: "Map projection"
+    type: "expression"
+    description: "Project specific properties from a node"
+    setup:
+      - "CREATE (:MapTest {name: 'Alice', age: 30})"
+    query: "MATCH (n:MapTest) RETURN n {.name} AS result"
+    expect_success: true
+    teardown:
+      - "MATCH (n:MapTest) DETACH DELETE n"

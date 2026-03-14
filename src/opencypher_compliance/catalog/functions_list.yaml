@@ -1,0 +1,58 @@
+tests:
+  - name: "keys()"
+    type: "function"
+    description: "Return property keys of a node"
+    setup:
+      - "CREATE (:KeysTest {a: 1, b: 2})"
+    query: "MATCH (n:KeysTest) RETURN keys(n) AS result"
+    expect_success: true
+    teardown:
+      - "MATCH (n:KeysTest) DETACH DELETE n"
+
+  - name: "labels()"
+    type: "function"
+    description: "Return labels of a node"
+    setup:
+      - "CREATE (:LabelsTest)"
+    query: "MATCH (n:LabelsTest) RETURN labels(n) AS result"
+    expected_rows: [[["LabelsTest"]]]
+    teardown:
+      - "MATCH (n:LabelsTest) DETACH DELETE n"
+
+  - name: "nodes()"
+    type: "function"
+    description: "Return nodes in a path"
+    setup:
+      - "CREATE (:NodeA {name: 'A'})-[:TO]->(:NodeB {name: 'B'})"
+    query: "MATCH p=(:NodeA)-[:TO]->(:NodeB) RETURN length(p) AS len"
+    expected_rows: [[1]]
+    teardown:
+      - "MATCH (n) DETACH DELETE n"
+
+  - name: "relationships()"
+    type: "function"
+    description: "Return relationships in a path"
+    setup:
+      - "CREATE (:RelA)-[:LINK]->(:RelB)"
+    query: "MATCH p=(:RelA)-[:LINK]->(:RelB) RETURN length(p) AS len"
+    expected_rows: [[1]]
+    teardown:
+      - "MATCH (n) DETACH DELETE n"
+
+  - name: "range()"
+    type: "function"
+    description: "Generate a list of integers"
+    query: "RETURN range(0, 4) AS result"
+    expected_rows: [[[0, 1, 2, 3, 4]]]
+
+  - name: "reverse()"
+    type: "function"
+    description: "Reverse a list"
+    query: "RETURN reverse([1, 2, 3]) AS result"
+    expected_rows: [[[3, 2, 1]]]
+
+  - name: "tail()"
+    type: "function"
+    description: "Return all but first element of list"
+    query: "RETURN tail([1, 2, 3]) AS result"
+    expected_rows: [[[2, 3]]]

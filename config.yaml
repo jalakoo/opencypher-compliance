@@ -1,0 +1,14 @@
+databases:
+  - name: "Neo4j"
+    adapter: "neo4j"
+    host: "localhost"
+    port: 7687
+    auth: { username: "neo4j", password: "abcd1234" }
+  - name: "FalkorDB"
+    adapter: "falkordb"
+    host: "localhost"
+    port: 7001
+  - name: "Memgraph"
+    adapter: "memgraph"
+    host: "localhost"
+    port: 7002

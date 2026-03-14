@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opencypher-compliance"
+version = "1.0.0"
+description = "Measure graph database compliance against the openCypher 9 specification"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [
+    {name = "OpenCypher Compliance Contributors"},
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Database",
+    "Topic :: Software Development :: Testing",
+]
+dependencies = [
+    "typer>=0.9",
+    "pyyaml>=6.0",
+    "rich>=13.0",
+]
+
+[project.optional-dependencies]
+neo4j = ["neo4j>=5.0"]
+falkordb = ["falkordb>=1.0"]
+neptune = ["neo4j>=5.0", "boto3", "neptune-python-utils"]
+age = ["apache-age-python", "psycopg2-binary"]
+nebula = ["nebula3-python>=3.0"]
+all = [
+    "neo4j>=5.0",
+    "falkordb>=1.0",
+    "boto3",
+    "neptune-python-utils",
+    "apache-age-python",
+    "psycopg2-binary",
+    "nebula3-python>=3.0",
+]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+]
+
+[project.scripts]
+opencypher-compliance = "opencypher_compliance.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+opencypher_compliance = ["catalog/*.yaml", "templates/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

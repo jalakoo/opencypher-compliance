@@ -1,0 +1,66 @@
+tests:
+  - name: "count()"
+    type: "function"
+    description: "Count elements"
+    query: "UNWIND [1, 2, 3] AS x RETURN count(x) AS result"
+    expected_rows: [[3]]
+
+  - name: "count(*)"
+    type: "function"
+    description: "Count all rows"
+    query: "UNWIND [1, 2, 3] AS x RETURN count(*) AS result"
+    expected_rows: [[3]]
+
+  - name: "sum()"
+    type: "function"
+    description: "Sum numeric values"
+    query: "UNWIND [1, 2, 3] AS x RETURN sum(x) AS result"
+    expected_rows: [[6]]
+
+  - name: "avg()"
+    type: "function"
+    description: "Average of numeric values"
+    query: "UNWIND [1, 2, 3] AS x RETURN avg(x) AS result"
+    expected_rows: [[2.0]]
+
+  - name: "min()"
+    type: "function"
+    description: "Minimum value"
+    query: "UNWIND [3, 1, 2] AS x RETURN min(x) AS result"
+    expected_rows: [[1]]
+
+  - name: "max()"
+    type: "function"
+    description: "Maximum value"
+    query: "UNWIND [3, 1, 2] AS x RETURN max(x) AS result"
+    expected_rows: [[3]]
+
+  - name: "collect()"
+    type: "function"
+    description: "Collect values into a list"
+    query: "UNWIND [1, 2, 3] AS x RETURN collect(x) AS result"
+    expected_rows: [[[1, 2, 3]]]
+
+  - name: "percentileDisc()"
+    type: "function"
+    description: "Discrete percentile"
+    query: "UNWIND [1, 2, 3, 4, 5] AS x RETURN percentileDisc(x, 0.5) AS result"
+    expected_rows: [[3]]
+
+  - name: "percentileCont()"
+    type: "function"
+    description: "Continuous percentile"
+    query: "UNWIND [1, 2, 3, 4, 5] AS x RETURN percentileCont(x, 0.5) AS result"
+    expected_rows: [[3.0]]
+
+  - name: "stDev()"
+    type: "function"
+    description: "Standard deviation (sample)"
+    query: "UNWIND [1, 2, 3] AS x RETURN stDev(x) AS result"
+    expect_success: true
+
+  - name: "stDevP()"
+    type: "function"
+    description: "Standard deviation (population)"
+    query: "UNWIND [1, 2, 3] AS x RETURN stDevP(x) AS result"
+    expect_success: true

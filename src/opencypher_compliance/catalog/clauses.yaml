@@ -1,0 +1,189 @@
+tests:
+  # --- Reading Clauses ---
+
+  - name: "MATCH"
+    type: "clause"
+    description: "Basic node pattern matching"
+    setup:
+      - "CREATE (:Person {name: 'Alice'})"
+    query: "MATCH (n:Person) RETURN n.name AS name"
+    expected_columns: ["name"]
+    expected_rows:
+      - ["Alice"]
+    teardown:
+      - "MATCH (n) DETACH DELETE n"
+
+  - name: "OPTIONAL MATCH"
+    type: "clause"
+    description: "Returns null for non-matching optional patterns"
+    setup:
+      - "CREATE (:Person {name: 'Alice'})"
+    query: >
+      MATCH (a:Person)
+      OPTIONAL MATCH (a)-[:KNOWS]->(b)
+      RETURN a.name AS name, b AS friend
+    expected_columns: ["name", "friend"]
+    expected_rows:
+      - ["Alice", null]
+    teardown:
+      - "MATCH (n) DETACH DELETE n"
+
+  - name: "MANDATORY MATCH"
+    type: "clause"
+    description: "Raises an error when pattern has no match"
+    setup:
+      - "CREATE (:Person {name: 'Alice'})"
+    query: "MANDATORY MATCH (n:Dog) RETURN n"
+    expect_error: true
+    teardown:
+      - "MATCH (n) DETACH DELETE n"
+
+  - name: "WHERE"
+    type: "clause"
+    description: "Filter results with a predicate"
+    setup:
+      - "CREATE (:Person {name: 'Alice', age: 30})"
+      - "CREATE (:Person {name: 'Bob', age: 25})"
+    query: "MATCH (n:Person) WHERE n.age > 28 RETURN n.name AS name"
+    expected_columns: ["name"]
+    expected_rows:
+      - ["Alice"]
+    teardown:
+      - "MATCH (n) DETACH DELETE n"
+
+  - name: "RETURN"
+    type: "clause"
+    description: "Return aliased expressions"
+    query: "RETURN 1 + 1 AS result"
+    expected_columns: ["result"]
+    expected_rows:
+      - [2]
+
+  - name: "WITH"
+    type: "clause"
+    description: "Pipe results between query parts"
+    query: "WITH 42 AS x RETURN x"
+    expected_columns: ["x"]
+    expected_rows:
+      - [42]
+
+  - name: "UNWIND"
+    type: "clause"
+    description: "Expand a list into rows"
+    query: "UNWIND [1, 2, 3] AS x RETURN x"
+    expected_columns: ["x"]
+    expected_rows:
+      - [1]
+      - [2]
+      - [3]
+
+  - name: "ORDER BY"
+    type: "clause"
+    description: "Sort results"
+    query: "UNWIND [3, 1, 2] AS x RETURN x ORDER BY x"
+    expected_columns: ["x"]
+    expected_rows:
+      - [1]
+      - [2]
+      - [3]
+
+  - name: "SKIP"
+    type: "clause"
+    description: "Skip first N results"
+    query: "UNWIND [1, 2, 3] AS x RETURN x ORDER BY x SKIP 1"
+    expected_columns: ["x"]
+    expected_rows:
+      - [2]
+      - [3]
+
+  - name: "LIMIT"
+    type: "clause"
+    description: "Limit number of results"
+    query: "UNWIND [1, 2, 3] AS x RETURN x ORDER BY x LIMIT 2"
+    expected_columns: ["x"]
+    expected_rows:
+      - [1]
+      - [2]
+
+  # --- Writing Clauses ---
+
+  - name: "CREATE"
+    type: "clause"
+    description: "Create a node with properties"
+    query: "CREATE (n:TestNode {val: 1}) RETURN n.val AS val"
+    expected_columns: ["val"]
+    expected_rows:
+      - [1]
+    teardown:
+      - "MATCH (n:TestNode) DETACH DELETE n"
+
+  - name: "DELETE"
+    type: "clause"
+    description: "Delete a node"
+    setup:
+      - "CREATE (:ToDelete {id: 1})"
+    query: "MATCH (n:ToDelete) DELETE n RETURN count(*) AS deleted"
+    expect_success: true
+
+  - name: "SET"
+    type: "clause"
+    description: "Set a property on a node"
+    setup:
+      - "CREATE (:SetTest {name: 'Alice'})"
+    query: >
+      MATCH (n:SetTest)
+      SET n.age = 30
+      RETURN n.age AS age
+    expected_columns: ["age"]
+    expected_rows:
+      - [30]
+    teardown:
+      - "MATCH (n:SetTest) DETACH DELETE n"
+
+  - name: "REMOVE"
+    type: "clause"
+    description: "Remove a property from a node"
+    setup:
+      - "CREATE (:RemoveTest {name: 'Alice', age: 30})"
+    query: >
+      MATCH (n:RemoveTest)
+      REMOVE n.age
+      RETURN n.age AS age
+    expected_columns: ["age"]
+    expected_rows:
+      - [null]
+    teardown:
+      - "MATCH (n:RemoveTest) DETACH DELETE n"
+
+  - name: "MERGE"
+    type: "clause"
+    description: "Create node if it does not exist"
+    query: "MERGE (n:MergeTest {name: 'Alice'}) RETURN n.name AS name"
+    expected_columns: ["name"]
+    expected_rows:
+      - ["Alice"]
+    teardown:
+      - "MATCH (n:MergeTest) DETACH DELETE n"
+
+  - name: "UNION"
+    type: "clause"
+    description: "Combine results from two queries, deduplicated"
+    query: "RETURN 1 AS x UNION RETURN 1 AS x"
+    expected_columns: ["x"]
+    expected_rows:
+      - [1]
+
+  - name: "UNION ALL"
+    type: "clause"
+    description: "Combine results from two queries, with duplicates"
+    query: "RETURN 1 AS x UNION ALL RETURN 1 AS x"
+    expected_columns: ["x"]
+    expected_rows:
+      - [1]
+      - [1]
+
+  - name: "CALL [YIELD]"
+    type: "clause"
+    description: "Call a procedure and yield results"
+    query: "CALL db.labels() YIELD label RETURN label LIMIT 1"
+    expect_success: true
