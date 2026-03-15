@@ -8,7 +8,6 @@
 :root {
   --pass: #22c55e;
   --fail: #ef4444;
-  --error: #f59e0b;
   --bg: #f8fafc;
   --card: #ffffff;
   --border: #e2e8f0;
@@ -27,7 +26,6 @@ h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
 .card .stats { display: flex; gap: 1rem; font-size: 0.85rem; margin-bottom: 0.5rem; }
 .card .stats .pass { color: var(--pass); }
 .card .stats .fail { color: var(--fail); }
-.card .stats .err { color: var(--error); }
 .bar-bg { height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; }
 .bar-fill { height: 100%; background: var(--pass); border-radius: 4px; transition: width 0.3s; }
 .card .rate { font-size: 1.25rem; font-weight: 600; }
@@ -52,7 +50,6 @@ th .arrow { font-size: 0.7rem; margin-left: 0.25rem; }
 .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 500; }
 .badge-pass { background: #dcfce7; color: #166534; }
 .badge-fail { background: #fee2e2; color: #991b1b; cursor: help; }
-.badge-error { background: #fef3c7; color: #92400e; cursor: help; }
 .badge-skip { background: #f1f5f9; color: var(--muted); }
 
 /* Tooltip */
@@ -104,7 +101,6 @@ th .arrow { font-size: 0.7rem; margin-left: 0.25rem; }
       <option value="">All statuses</option>
       <option value="pass">Pass</option>
       <option value="fail">Fail</option>
-      <option value="error">Error</option>
     </select>
   </div>
   <table id="comparison-table">
@@ -148,8 +144,7 @@ DATA.databases.forEach(function(db) {
   var stats = document.createElement("div");
   stats.className = "stats";
   stats.innerHTML = '<span class="pass">' + db.passed + ' passed</span>'
-    + '<span class="fail">' + db.failed + ' failed</span>'
-    + '<span class="err">' + db.errors + ' errors</span>';
+    + '<span class="fail">' + db.failed + ' failed</span>';
   card.appendChild(stats);
   var barBg = document.createElement("div");
   barBg.className = "bar-bg";
@@ -234,9 +229,7 @@ typeKeys.forEach(function(type) {
       detailHTML += '<div style="margin-bottom:0.5rem"><strong>' + esc(name) + '</strong> &mdash; '
         + failures.length + ' not passing:<ul class="failure-list">';
       failures.forEach(function(f) {
-        var badge = f.result === "fail"
-          ? '<span class="badge badge-fail">' + esc(f.result) + '</span>'
-          : '<span class="badge badge-error">' + esc(f.result) + '</span>';
+        var badge = '<span class="badge badge-fail">' + esc(f.result) + '</span>';
         detailHTML += '<li>' + badge + ' ' + esc(f.element);
         if (f.error) {
           detailHTML += '<span class="err-msg">' + esc(f.error) + '</span>';
@@ -288,7 +281,7 @@ allTypes.forEach(function(t) {
 
 function makeBadge(info) {
   if (!info) return '<span class="badge badge-skip">\u2014</span>';
-  var cls = info.result === "pass" ? "badge-pass" : info.result === "fail" ? "badge-fail" : "badge-error";
+  var cls = info.result === "pass" ? "badge-pass" : "badge-fail";
   var label = esc(info.result);
   if (info.error) {
     return '<span class="tooltip"><span class="badge ' + cls + '">' + label + '</span>'

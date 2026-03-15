@@ -46,7 +46,7 @@ class TestRunTest:
             "expect_success": True,
         }
         result = _run_test(mock_adapter, test)
-        assert result["result"] == "error"
+        assert result["result"] == "fail"
         assert "Setup error" in result["error"]
 
     def test_teardown_failure_triggers_cleanup(self, mock_adapter):
@@ -77,6 +77,7 @@ class TestRunTest:
         test = {"name": "BAD", "type": "clause", "query": "BAD QUERY", "expect_success": True}
         result = _run_test(mock_adapter, test)
         assert result["result"] == "fail"
+        assert "Query error" in result["error"]
 
     def test_timing(self, mock_adapter):
         mock_adapter.results["RETURN 1"] = QueryResult()

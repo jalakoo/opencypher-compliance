@@ -14,8 +14,7 @@ from opencypher_compliance.report import (
 def _make_result(db_name, tests, database_version=None):
     """Helper: build a result dict matching the runner output format."""
     passed = sum(1 for t in tests if t["result"] == "pass")
-    failed = sum(1 for t in tests if t["result"] == "fail")
-    errors = sum(1 for t in tests if t["result"] == "error")
+    failed = sum(1 for t in tests if t["result"] != "pass")
     total = len(tests)
     rate = f"{round(passed / total * 100)}%" if total else "0%"
     return {
@@ -25,7 +24,6 @@ def _make_result(db_name, tests, database_version=None):
             "total_tests": total,
             "passed": passed,
             "failed": failed,
-            "errors": errors,
             "pass_rate": rate,
             "timestamp": "2026-03-14T00:00:00",
         },
@@ -41,7 +39,7 @@ SAMPLE_TESTS_A = [
 ]
 SAMPLE_TESTS_B = [
     {"element": "MATCH", "type": "clause", "result": "pass", "duration_ms": 12},
-    {"element": "RETURN", "type": "clause", "result": "error", "error": "Timeout", "duration_ms": 100},
+    {"element": "RETURN", "type": "clause", "result": "fail", "error": "Timeout", "duration_ms": 100},
     {"element": "PLUS", "type": "operator", "result": "pass", "duration_ms": 6},
 ]
 
@@ -118,7 +116,7 @@ class TestBuildReportData:
         comp = {c["element"]: c for c in data["comparison"]}
         assert comp["MATCH"]["databases"]["Neo4j"]["result"] == "pass"
         assert comp["MATCH"]["databases"]["FalkorDB"]["result"] == "pass"
-        assert comp["RETURN"]["databases"]["FalkorDB"]["result"] == "error"
+        assert comp["RETURN"]["databases"]["FalkorDB"]["result"] == "fail"
 
     def test_type_breakdown(self):
         results = [_make_result("Neo4j", SAMPLE_TESTS_A)]

@@ -56,7 +56,7 @@ def _run_test(adapter: CypherAdapter, test: dict, verbose: bool = False) -> dict
         for setup_q in test.get("setup", []):
             adapter.execute(setup_q)
     except Exception as e:
-        result_entry["result"] = "error"
+        result_entry["result"] = "fail"
         result_entry["error"] = f"Setup error: {e}"
         result_entry["duration_ms"] = int((time.monotonic() - start) * 1000)
         # Try cleanup on setup failure
@@ -82,10 +82,11 @@ def _run_test(adapter: CypherAdapter, test: dict, verbose: bool = False) -> dict
     )
 
     result_entry["result"] = "pass" if comparison["passed"] else "fail"
-    if not comparison["passed"] and comparison["reason"]:
-        result_entry["error"] = comparison["reason"]
-    elif query_error and not comparison["passed"]:
-        result_entry["error"] = str(query_error)
+    if not comparison["passed"]:
+        if query_error:
+            result_entry["error"] = f"Query error: {query_error}"
+        elif comparison["reason"]:
+            result_entry["error"] = comparison["reason"]
 
     result_entry["duration_ms"] = int((time.monotonic() - start) * 1000)
 
@@ -210,14 +211,14 @@ def run_compliance(
         results.append(entry)
 
         if verbose:
-            status = "PASS" if entry["result"] == "pass" else ("FAIL" if entry["result"] == "fail" else "ERR ")
+            status = "PASS" if entry["result"] == "pass" else "FAIL"
             line = f"  [{status}] {entry['element']} ({entry['type']})"
             line = f"{line:<55} {entry['duration_ms']}ms"
             print(line, file=sys.stderr)
             if entry.get("error"):
                 print(f"         {entry['error']}", file=sys.stderr)
 
-        if fail_fast and entry["result"] in ("fail", "error"):
+        if fail_fast and entry["result"] == "fail":
             break
 
     # Post-run cleanup
@@ -241,7 +242,6 @@ def run_compliance(
     # Build summary
     passed = sum(1 for r in results if r["result"] == "pass")
     failed = sum(1 for r in results if r["result"] == "fail")
-    errors = sum(1 for r in results if r["result"] == "error")
     total = len(results)
     pass_rate = f"{(passed / total * 100):.2f}%" if total > 0 else "0.00%"
 
@@ -250,17 +250,15 @@ def run_compliance(
     for r in results:
         t = r["type"]
         if t not in summary_by_type:
-            summary_by_type[t] = {"total": 0, "passed": 0, "failed": 0, "errors": 0}
+            summary_by_type[t] = {"total": 0, "passed": 0, "failed": 0}
         summary_by_type[t]["total"] += 1
         if r["result"] == "pass":
             summary_by_type[t]["passed"] += 1
-        elif r["result"] == "fail":
-            summary_by_type[t]["failed"] += 1
         else:
-            summary_by_type[t]["errors"] += 1
+            summary_by_type[t]["failed"] += 1
 
     if verbose:
-        print(f"\nResults: {passed} passed, {failed} failed, {errors} error(s) ({pass_rate})", file=sys.stderr)
+        print(f"\nResults: {passed} passed, {failed} failed ({pass_rate})", file=sys.stderr)
 
     return {
         "metadata": {
@@ -275,7 +273,6 @@ def run_compliance(
             "total_tests": total,
             "passed": passed,
             "failed": failed,
-            "errors": errors,
             "pass_rate": pass_rate,
         },
         "summary_by_type": summary_by_type,

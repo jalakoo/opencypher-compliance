@@ -89,6 +89,19 @@ def run(
     tag_list = [t.strip() for t in tags.split(",")] if tags else None
     type_list = [t.strip() for t in types.split(",")] if types else None
 
+    # Default to config.yaml if no config file or inline flags provided
+    if config is None and adapter is None:
+        default_config = Path("config.yaml")
+        if default_config.exists():
+            config = default_config
+        else:
+            typer.echo(
+                "No config file or adapter specified.\n"
+                "Provide a config.yaml file or use inline flags (e.g. -a bolt --host localhost).",
+                err=True,
+            )
+            raise typer.Exit(code=1)
+
     if config:
         # Config file path: always use load_multi_config, iterate all databases
         from opencypher_compliance.config import load_multi_config

@@ -199,8 +199,7 @@ Each adapter is a thin wrapper (~20 lines) around the database's official Python
     "adapter": "bolt",
     "total_tests": 133,
     "passed": 129,
-    "failed": 3,
-    "errors": 1,
+    "failed": 4,
     "pass_rate": "96.99%"
   },
   "summary_by_type": {

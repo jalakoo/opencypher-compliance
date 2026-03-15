@@ -39,8 +39,7 @@ def format_console(results: dict) -> str:
     """Format results as human-readable console output."""
     meta = results["metadata"]
     lines = [
-        f"Results: {meta['passed']} passed, {meta['failed']} failed, "
-        f"{meta['errors']} error(s) ({meta['pass_rate']})",
+        f"Results: {meta['passed']} passed, {meta['failed']} failed ({meta['pass_rate']})",
         "",
         "Summary by type:",
     ]

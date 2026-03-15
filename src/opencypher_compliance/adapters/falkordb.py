@@ -24,10 +24,12 @@ class FalkorDBAdapter(CypherAdapter):
 
     def get_version(self) -> str | None:
         try:
-            import redis
-            r = redis.Redis(host=self._db._host, port=self._db._port)
-            info = r.info("server")
-            return info.get("falkordb_version")
+            info = self._db.connection.info("modules")
+            for mod in info.get("modules", []):
+                if mod.get("name") == "graph":
+                    ver = mod["ver"]
+                    return f"FalkorDB {ver // 10000}.{ver % 10000 // 100}.{ver % 100}"
+            return None
         except Exception:
             return None
 

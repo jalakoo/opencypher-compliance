@@ -20,12 +20,11 @@ def sample_results():
             "total_tests": 3,
             "passed": 2,
             "failed": 1,
-            "errors": 0,
             "pass_rate": "66.67%",
         },
         "summary_by_type": {
-            "clause": {"total": 2, "passed": 1, "failed": 1, "errors": 0},
-            "operator": {"total": 1, "passed": 1, "failed": 0, "errors": 0},
+            "clause": {"total": 2, "passed": 1, "failed": 1, },
+            "operator": {"total": 1, "passed": 1, "failed": 0, },
         },
         "results": [
             {"element": "MATCH", "type": "clause", "result": "pass", "duration_ms": 12},

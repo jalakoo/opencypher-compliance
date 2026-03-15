@@ -54,7 +54,6 @@ def build_report_data(results: list[dict]) -> dict:
             "version": meta.get("database_version") or "",
             "passed": meta.get("passed", 0),
             "failed": meta.get("failed", 0),
-            "errors": meta.get("errors", 0),
             "total": meta.get("total_tests", 0),
             "pass_rate": meta.get("pass_rate", "0%"),
         })

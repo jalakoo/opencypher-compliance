@@ -35,10 +35,12 @@ class TestValidateCommand:
 
 
 class TestRunCommand:
-    def test_run_no_config_or_adapter(self):
-        """Running without config or adapter should fail."""
+    def test_run_no_config_or_adapter(self, tmp_path, monkeypatch):
+        """Running without config or adapter should fail with helpful message."""
+        monkeypatch.chdir(tmp_path)
         result = runner.invoke(app, ["run"])
         assert result.exit_code == 1
+        assert "config.yaml" in result.output
 
     def test_run_missing_config_file(self):
         result = runner.invoke(app, ["run", "-c", "nonexistent_config.yaml"])
@@ -301,7 +303,6 @@ class TestReportCommand:
                 "total_tests": 2,
                 "passed": 1,
                 "failed": 1,
-                "errors": 0,
                 "pass_rate": "50%",
                 "timestamp": "2026-03-14T00:00:00",
             },
