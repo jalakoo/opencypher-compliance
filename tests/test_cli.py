@@ -41,13 +41,28 @@ class TestRunCommand:
         assert result.exit_code == 1
 
     def test_run_missing_config_file(self):
-        """Running with -c pointing to a nonexistent file should fail with a clear message."""
         result = runner.invoke(app, ["run", "-c", "nonexistent_config.yaml"])
         assert result.exit_code == 1
         assert "Config file not found" in result.output
 
+    def test_run_old_database_key_rejected(self, tmp_path):
+        """Config files with the old database: key should be rejected."""
+        import yaml
+        config_data = {
+            "database": {
+                "name": "Old Format",
+                "adapter": "bolt",
+                "host": "localhost",
+                "port": 7687,
+            }
+        }
+        config_file = tmp_path / "old.yaml"
+        config_file.write_text(yaml.dump(config_data))
+        result = runner.invoke(app, ["run", "-c", str(config_file)])
+        assert result.exit_code == 1
+        assert "'databases' list" in result.output
+
     def test_run_unreachable_database(self, tmp_path, monkeypatch):
-        """Running with an unreachable database should fail early with a clear message."""
         import yaml
         import opencypher_compliance.runner as runner_mod
         from opencypher_compliance.adapters import CypherAdapter
@@ -63,13 +78,13 @@ class TestRunCommand:
         monkeypatch.setattr(runner_mod, "get_adapter", lambda name: FailAdapter())
 
         config_data = {
-            "database": {
+            "databases": [{
                 "name": "Unreachable DB",
-                "adapter": "neo4j",
+                "adapter": "bolt",
                 "host": "localhost",
                 "port": 19999,
                 "auth": {"username": "neo4j", "password": "test"},
-            }
+            }]
         }
         config_file = tmp_path / "config.yaml"
         config_file.write_text(yaml.dump(config_data))
@@ -78,80 +93,28 @@ class TestRunCommand:
         assert result.exit_code == 1
         assert "Cannot connect" in result.output
 
-    def test_quiet_mode_output(self, mock_adapter, sample_config, tmp_path, monkeypatch):
-        """In quiet mode, JSON goes to stdout."""
+    def test_run_single_database_config(self, tmp_path, mock_adapter, monkeypatch):
+        """run -c with a single-entry databases list works."""
         import yaml
         import opencypher_compliance.runner as runner_mod
 
-        catalog = {
-            "tests": [
-                {"name": "T1", "type": "clause", "query": "RETURN 1", "expect_success": True}
-            ]
-        }
-        catalog_path = tmp_path / "catalog"
-        catalog_path.mkdir()
-        (catalog_path / "test.yaml").write_text(yaml.dump(catalog))
-
-        config_data = sample_config
-        config_file = tmp_path / "config.yaml"
-        config_file.write_text(yaml.dump(config_data))
-
-        original_run = runner_mod.run_compliance
-
-        def patched_run(**kwargs):
-            kwargs["adapter_instance"] = mock_adapter
-            return original_run(**kwargs)
-
-        monkeypatch.setattr(runner_mod, "run_compliance", patched_run)
-
-        result = runner.invoke(app, [
-            "run", "-c", str(config_file),
-            "--catalog-dir", str(catalog_path),
-            "--quiet",
-        ])
-        assert result.exit_code == 0
-        # stdout should contain JSON
-        import json
-        parsed = json.loads(result.output)
-        assert "metadata" in parsed
-        assert parsed["metadata"]["total_tests"] == 1
-
-
-class TestRunAllCommand:
-    def test_run_all_nonexistent_dir(self, tmp_path):
-        bad_path = str(tmp_path / "nonexistent")
-        result = runner.invoke(app, ["run-all", "-d", bad_path])
-        assert result.exit_code == 1
-        assert "Config directory not found" in result.output
-
-    def test_run_all_empty_dir(self, tmp_path):
-        result = runner.invoke(app, ["run-all", "-d", str(tmp_path)])
-        assert result.exit_code == 1
-        assert "No YAML config files found" in result.output
-
-    def test_run_all_runs_each_config_dir(self, tmp_path, mock_adapter, monkeypatch):
-        import yaml
-        import opencypher_compliance.runner as runner_mod
-
-        configs_dir = tmp_path / "configs"
-        configs_dir.mkdir()
         catalog_dir = tmp_path / "catalog"
         catalog_dir.mkdir()
         (catalog_dir / "test.yaml").write_text(yaml.dump({
             "tests": [{"name": "T1", "type": "clause", "query": "RETURN 1", "expect_success": True}]
         }))
 
-        for name in ["db1", "db2"]:
-            cfg = {
-                "database": {
-                    "name": name,
-                    "adapter": "neo4j",
-                    "host": "localhost",
-                    "port": 7687,
-                    "auth": {"username": "neo4j", "password": "test"},
-                }
-            }
-            (configs_dir / f"{name}.yaml").write_text(yaml.dump(cfg))
+        config_data = {
+            "databases": [{
+                "name": "SingleDB",
+                "adapter": "bolt",
+                "host": "localhost",
+                "port": 7687,
+                "auth": {"username": "neo4j", "password": "test"},
+            }]
+        }
+        config_file = tmp_path / "config.yaml"
+        config_file.write_text(yaml.dump(config_data))
 
         original_run = runner_mod.run_compliance
 
@@ -163,17 +126,15 @@ class TestRunAllCommand:
 
         out_dir = tmp_path / "results"
         result = runner.invoke(app, [
-            "run-all", "-d", str(configs_dir),
+            "run", "-c", str(config_file),
             "-o", str(out_dir),
             "--catalog-dir", str(catalog_dir),
         ])
         assert result.exit_code == 0
-        assert "2 succeeded, 0 failed" in result.output
-        json_files = list(out_dir.glob("*.json"))
-        assert len(json_files) == 2
+        assert "Output written to" in result.output
 
-    def test_run_all_multi_config_file(self, tmp_path, mock_adapter, monkeypatch):
-        """run-all -c with a databases list in a single file."""
+    def test_run_multi_database_config(self, tmp_path, mock_adapter, monkeypatch):
+        """run -c with multiple databases runs all of them."""
         import yaml
         import opencypher_compliance.runner as runner_mod
 
@@ -185,9 +146,9 @@ class TestRunAllCommand:
 
         multi = {
             "databases": [
-                {"name": "DB-A", "adapter": "neo4j", "host": "localhost", "port": 7687,
+                {"name": "DB-A", "adapter": "bolt", "host": "localhost", "port": 7687,
                  "auth": {"username": "neo4j", "password": "test"}},
-                {"name": "DB-B", "adapter": "neo4j", "host": "localhost", "port": 7688,
+                {"name": "DB-B", "adapter": "bolt", "host": "localhost", "port": 7688,
                  "auth": {"username": "neo4j", "password": "test"}},
             ]
         }
@@ -204,12 +165,132 @@ class TestRunAllCommand:
 
         out_dir = tmp_path / "results"
         result = runner.invoke(app, [
-            "run-all", "-c", str(config_file),
+            "run", "-c", str(config_file),
             "-o", str(out_dir),
             "--catalog-dir", str(catalog_dir),
         ])
         assert result.exit_code == 0
         assert "2 succeeded, 0 failed" in result.output
+        json_files = list(out_dir.glob("*.json"))
+        assert len(json_files) == 2
+
+    def test_run_inline_flags(self, mock_adapter, tmp_path, monkeypatch):
+        """run with inline flags still works for single database."""
+        import yaml
+        import opencypher_compliance.runner as runner_mod
+
+        catalog_dir = tmp_path / "catalog"
+        catalog_dir.mkdir()
+        (catalog_dir / "test.yaml").write_text(yaml.dump({
+            "tests": [{"name": "T1", "type": "clause", "query": "RETURN 1", "expect_success": True}]
+        }))
+
+        original_run = runner_mod.run_compliance
+
+        def patched_run(**kwargs):
+            kwargs["adapter_instance"] = mock_adapter
+            return original_run(**kwargs)
+
+        monkeypatch.setattr(runner_mod, "run_compliance", patched_run)
+
+        out_dir = tmp_path / "results"
+        result = runner.invoke(app, [
+            "run", "-a", "bolt", "--host", "localhost", "--port", "7687",
+            "-u", "neo4j", "-p", "test",
+            "-o", str(out_dir),
+            "--catalog-dir", str(catalog_dir),
+        ])
+        assert result.exit_code == 0
+        assert "Output written to" in result.output
+
+    def test_quiet_mode_inline_flags(self, mock_adapter, sample_config, tmp_path, monkeypatch):
+        """--quiet works with inline flags."""
+        import yaml
+        import opencypher_compliance.runner as runner_mod
+
+        catalog = {
+            "tests": [
+                {"name": "T1", "type": "clause", "query": "RETURN 1", "expect_success": True}
+            ]
+        }
+        catalog_path = tmp_path / "catalog"
+        catalog_path.mkdir()
+        (catalog_path / "test.yaml").write_text(yaml.dump(catalog))
+
+        original_run = runner_mod.run_compliance
+
+        def patched_run(**kwargs):
+            kwargs["adapter_instance"] = mock_adapter
+            return original_run(**kwargs)
+
+        monkeypatch.setattr(runner_mod, "run_compliance", patched_run)
+
+        result = runner.invoke(app, [
+            "run", "-a", "bolt", "--host", "localhost", "--port", "7687",
+            "-u", "neo4j", "-p", "test",
+            "--catalog-dir", str(catalog_path),
+            "--quiet",
+        ])
+        assert result.exit_code == 0
+        parsed = json.loads(result.output)
+        assert "metadata" in parsed
+        assert parsed["metadata"]["total_tests"] == 1
+
+    def test_run_with_report_flag(self, tmp_path, mock_adapter, monkeypatch):
+        """run -c config.yaml -r generates an HTML report after running."""
+        import yaml
+        import webbrowser
+        import opencypher_compliance.runner as runner_mod
+
+        catalog_dir = tmp_path / "catalog"
+        catalog_dir.mkdir()
+        (catalog_dir / "test.yaml").write_text(yaml.dump({
+            "tests": [{"name": "T1", "type": "clause", "query": "RETURN 1", "expect_success": True}]
+        }))
+
+        config_data = {
+            "databases": [{
+                "name": "TestDB",
+                "adapter": "bolt",
+                "host": "localhost",
+                "port": 7687,
+                "auth": {"username": "neo4j", "password": "test"},
+            }]
+        }
+        config_file = tmp_path / "config.yaml"
+        config_file.write_text(yaml.dump(config_data))
+
+        original_run = runner_mod.run_compliance
+
+        def patched_run(**kwargs):
+            kwargs["adapter_instance"] = mock_adapter
+            return original_run(**kwargs)
+
+        monkeypatch.setattr(runner_mod, "run_compliance", patched_run)
+        monkeypatch.setattr(webbrowser, "open", lambda url: None)
+
+        out_dir = tmp_path / "results"
+        result = runner.invoke(app, [
+            "run", "-c", str(config_file),
+            "-o", str(out_dir),
+            "--catalog-dir", str(catalog_dir),
+            "-r",
+        ])
+        assert result.exit_code == 0
+        assert "Report written to" in result.output
+        assert (out_dir / "report.html").exists()
+
+    def test_quiet_mode_rejected_with_config_file(self, tmp_path):
+        """--quiet is rejected when using -c."""
+        import yaml
+        config_data = {
+            "databases": [{"name": "DB", "adapter": "bolt", "host": "localhost", "port": 7687}]
+        }
+        config_file = tmp_path / "config.yaml"
+        config_file.write_text(yaml.dump(config_data))
+        result = runner.invoke(app, ["run", "-c", str(config_file), "--quiet"])
+        assert result.exit_code == 1
+        assert "--quiet is not supported" in result.output
 
 
 class TestReportCommand:

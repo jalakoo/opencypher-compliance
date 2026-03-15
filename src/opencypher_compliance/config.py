@@ -43,14 +43,18 @@ def load_config(
     config_path: str | Path | None = None,
     cli_overrides: dict | None = None,
 ) -> dict:
-    """Load configuration with precedence: CLI flags > env vars > config file.
+    """Load a single-database config from env vars and/or CLI flags.
+
+    This is used for the inline-flags path (``run -a bolt --host ...``)
+    and internally by the runner. Config files should use
+    :func:`load_multi_config` instead.
 
     Args:
-        config_path: Path to config.yaml. If None, tries ./config.yaml.
+        config_path: Path to config.yaml (legacy single-database format).
         cli_overrides: Dict of CLI flag overrides (flat keys like "adapter", "host", etc.)
 
     Returns:
-        Merged configuration dict.
+        Configuration dict with a ``database`` key.
 
     Raises:
         ValueError: If no adapter is specified anywhere.
@@ -63,7 +67,7 @@ def load_config(
         if not path.exists():
             raise FileNotFoundError(
                 f"Config file not found: {path}\n"
-                f"Create a config.yaml or use CLI flags (e.g. --adapter neo4j --host localhost)."
+                f"Create a config.yaml or use CLI flags (e.g. --adapter bolt --host localhost)."
             )
         with open(path) as f:
             config = yaml.safe_load(f) or {}
@@ -110,49 +114,46 @@ def load_config(
 
 
 def load_multi_config(config_path: str | Path) -> list[dict]:
-    """Load one or more database configs from a single YAML file.
+    """Load database configs from a YAML file.
 
-    Supports two formats:
+    The config file must use the ``databases`` list format::
 
-    Single database (existing format):
-        database:
-          name: ...
-          adapter: ...
-
-    Multiple databases:
         databases:
-          - name: ...
-            adapter: ...
-          - name: ...
-            adapter: ...
+          - name: Neo4j
+            adapter: bolt
+            host: localhost
+            port: 7687
 
-    Returns a list of individual config dicts, each with a "database" key,
+    Returns a list of config dicts, each with a ``database`` key,
     suitable for passing to ``run_compliance(config=...)``.
     """
     path = Path(config_path)
     if not path.exists():
         raise FileNotFoundError(
             f"Config file not found: {path}\n"
-            f"Create a config.yaml or use CLI flags (e.g. --adapter neo4j --host localhost)."
+            f"Create a config.yaml with a 'databases' list."
         )
 
     with open(path) as f:
         raw = yaml.safe_load(f) or {}
 
-    if "databases" in raw and isinstance(raw["databases"], list):
-        configs = []
-        for db_entry in raw["databases"]:
-            db = dict(db_entry)
-            if not db.get("adapter"):
-                raise ValueError(
-                    f"Database entry missing 'adapter': {db.get('name', '(unnamed)')}"
-                )
-            if not db.get("name"):
-                db["name"] = db["adapter"]
-            configs.append({"database": db})
-        if not configs:
-            raise ValueError("'databases' list is empty")
-        return configs
+    if "databases" not in raw or not isinstance(raw["databases"], list):
+        raise ValueError(
+            f"Config file must contain a 'databases' list. "
+            f"Got top-level keys: {list(raw.keys())}"
+        )
 
-    # Fall back to single-database format via load_config
-    return [load_config(config_path)]
+    if not raw["databases"]:
+        raise ValueError("'databases' list is empty")
+
+    configs = []
+    for db_entry in raw["databases"]:
+        db = dict(db_entry)
+        if not db.get("adapter"):
+            raise ValueError(
+                f"Database entry missing 'adapter': {db.get('name', '(unnamed)')}"
+            )
+        if not db.get("name"):
+            db["name"] = db["adapter"]
+        configs.append({"database": db})
+    return configs

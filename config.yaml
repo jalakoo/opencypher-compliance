@@ -1,14 +1,30 @@
 databases:
   - name: "Neo4j"
-    adapter: "neo4j"
+    adapter: "bolt"
     host: "localhost"
     port: 7687
-    auth: { username: "neo4j", password: "abcd1234" }
+    auth:
+      username: "neo4j"
+      password: "abcd1234"
+    options:
+      database_name: "neo4j"
+    query_timeout: 10
+    pre_run: "MATCH (n) DETACH DELETE n"
+    post_run: "MATCH (n) DETACH DELETE n"
+
   - name: "FalkorDB"
     adapter: "falkordb"
     host: "localhost"
     port: 7001
+
   - name: "Memgraph"
-    adapter: "memgraph"
+    adapter: "bolt"
     host: "localhost"
     port: 7002
+
+  - name: "ArcadeDB"
+    adapter: "bolt"
+    host: "localhost"
+    port: 7003
+    auth: { username: "root", password: "playwithdata" }
+    options: { database_name: "myDB" }

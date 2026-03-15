@@ -1,4 +1,4 @@
-"""Neo4j adapter — works with any Bolt-compatible DB: Neo4j, Memgraph, ArcadeDB."""
+"""Bolt adapter — works with any Bolt-compatible DB: Neo4j, Memgraph, ArcadeDB."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from neo4j import GraphDatabase
 from . import CypherAdapter, QueryResult
 
 
-class Neo4jAdapter(CypherAdapter):
+class BoltAdapter(CypherAdapter):
     """Works with any Bolt-compatible DB: Neo4j, Memgraph, ArcadeDB."""
 
     def connect(self, host, port, auth, **options):
@@ -16,6 +16,7 @@ class Neo4jAdapter(CypherAdapter):
             uri,
             auth=(auth.get("username", ""), auth.get("password", "")),
             connection_timeout=5,
+            max_transaction_retry_time=0,
         )
         self._db = options.get("database_name")
         # Eagerly verify connectivity so we fail fast instead of hanging

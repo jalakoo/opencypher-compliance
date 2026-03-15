@@ -10,7 +10,7 @@ def sample_results():
     return {
         "metadata": {
             "database": "Test DB",
-            "adapter": "neo4j",
+            "adapter": "bolt",
             "host": "localhost",
             "port": 7687,
             "database_version": "Neo4j/5.0",

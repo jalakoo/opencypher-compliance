@@ -18,11 +18,9 @@ Measure graph database compliance against the **openCypher 9** specification.
 Install the core package with the adapter extra for your database:
 
 ```bash
-pip install "opencypher-compliance[neo4j]"        # Neo4j, Memgraph, ArcadeDB
+pip install "opencypher-compliance[bolt]"         # Neo4j, Memgraph, ArcadeDB
 pip install "opencypher-compliance[falkordb]"     # FalkorDB
 pip install "opencypher-compliance[neptune]"      # Amazon Neptune
-pip install "opencypher-compliance[age]"          # Apache AGE
-pip install "opencypher-compliance[nebula]"       # NebulaGraph
 pip install "opencypher-compliance[all]"          # All adapters
 ```
 
@@ -36,63 +34,62 @@ cd opencypher-compliance
 pip install -e ".[all]"
 ```
 
-The adapter extras install the required third-party driver for each database (e.g. `neo4j`, `falkordb`, `boto3`). The core package includes the adapter code but not the drivers — you'll get a `ModuleNotFoundError` at runtime if the driver isn't installed.
+The adapter extras install the required third-party driver for each database (e.g. `bolt` installs the `neo4j` driver, `falkordb`, `boto3`). The core package includes the adapter code but not the drivers — you'll get a `ModuleNotFoundError` at runtime if the driver isn't installed.
 
 ## Quickstart
 
 ```bash
-# Test a local Neo4j
-docker run -d -p 7687:7687 -e NEO4J_AUTH=neo4j/test neo4j:5
-opencypher-compliance run -a neo4j --host localhost --port 7687 -u neo4j -p test
+# Test a single database
+opencypher-compliance run -a bolt --host localhost --port 7687 -u neo4j -p test
 
-# Test FalkorDB
-docker run -d -p 6379:6379 falkordb/falkordb
-opencypher-compliance run -a falkordb --host localhost --port 6379
+# Test multiple databases from one config file
+opencypher-compliance run -c config.yaml
+
+# Run and open an HTML comparison report in one step
+opencypher-compliance run -c config.yaml -r
 ```
 
 ## Configuration
 
 ### Config file (config.yaml)
 
-```yaml
-database:
-  name: "My Neo4j Instance"
-  adapter: "neo4j"
-  host: "localhost"
-  port: 7687
-  auth:
-    username: "neo4j"
-    password: "password"
-  options:
-    database_name: "neo4j"
-  query_timeout: 10
-  pre_run: "MATCH (n) DETACH DELETE n"
-  post_run: "MATCH (n) DETACH DELETE n"
-```
-
-### Multi-database config
-
-Use a `databases` list to configure multiple databases in one file (for `run-all -c`):
+Config files use a `databases` list — even for a single database:
 
 ```yaml
 databases:
   - name: "Neo4j"
-    adapter: "neo4j"
+    adapter: "bolt"
     host: "localhost"
     port: 7687
-    auth: { username: "neo4j", password: "password" }
+    auth:
+      username: "neo4j"
+      password: "password"
+    options:
+      database_name: "neo4j"
+    query_timeout: 10
+    pre_run: "MATCH (n) DETACH DELETE n"
+    post_run: "MATCH (n) DETACH DELETE n"
+
   - name: "FalkorDB"
     adapter: "falkordb"
     host: "localhost"
     port: 6379
+
+  - name: "ArcadeDB"
+    adapter: "bolt"
+    host: "localhost"
+    port: 7687
+    auth: { username: "root", password: "playwithdata" }
 ```
 
-Each entry supports the same fields as the single-database `database:` block (`adapter`, `host`, `port`, `auth`, `options`, `query_timeout`, `pre_run`, `post_run`).
+Each entry supports: `adapter` (required), `name`, `host`, `port`, `auth`, `options`, `query_timeout`, `pre_run`, `post_run`.
+
+All databases are tested sequentially. Each run is independent — if one database is unreachable, the others still run.
 
 ### Environment variables
 
 ```bash
-export CYPHER_COMPLIANCE_ADAPTER="neo4j"
+export CYPHER_COMPLIANCE_ADAPTER="bolt"
 export CYPHER_COMPLIANCE_HOST="localhost"
 export CYPHER_COMPLIANCE_PORT="7687"
 export CYPHER_COMPLIANCE_USERNAME="neo4j"
@@ -106,11 +103,17 @@ Precedence: CLI flags > environment variables > config.yaml
 ### Run compliance tests
 
 ```bash
-# Basic run with config file
+# Single database with config file
 opencypher-compliance run -c config.yaml
 
-# Inline flags (no config file needed)
-opencypher-compliance run -a neo4j --host localhost --port 7687 -u neo4j -p password
+# Single database with inline flags (no config file needed)
+opencypher-compliance run -a bolt --host localhost --port 7687 -u neo4j -p password
+
+# Multiple databases from one config
+opencypher-compliance run -c config.yaml
+
+# Run and open an HTML report in the browser
+opencypher-compliance run -c config.yaml -r
 
 # Filter by type
 opencypher-compliance run -c config.yaml --types function --format json
@@ -118,7 +121,7 @@ opencypher-compliance run -c config.yaml --types function --format json
 # Verbose output
 opencypher-compliance run -c config.yaml --verbose
 
-# Pipe JSON to jq
+# Pipe JSON to jq (single database only)
 opencypher-compliance run -c config.yaml --quiet | jq '.results[] | select(.result=="fail")'
 
 # Stop on first failure
@@ -139,63 +142,13 @@ opencypher-compliance validate
 opencypher-compliance validate --catalog-dir ./my-custom-catalog/
 ```
 
-### Run all databases at once
-
-Define all your databases in a single config file:
-
-```yaml
-# databases.yaml
-databases:
-  - name: "Neo4j"
-    adapter: "neo4j"
-    host: "localhost"
-    port: 7687
-    auth: { username: "neo4j", password: "test" }
-  - name: "FalkorDB"
-    adapter: "falkordb"
-    host: "localhost"
-    port: 6379
-  - name: "AGE"
-    adapter: "age"
-    host: "localhost"
-    port: 5432
-    auth: { username: "postgres", password: "postgres" }
-    options: { graph_name: "compliance" }
-```
-
-Then run them all:
-
-```bash
-# Run all databases from a single config file
-opencypher-compliance run-all -c databases.yaml
-
-# With shared options
-opencypher-compliance run-all -c databases.yaml --timeout 30 --types clause,function
-
-# Custom output directory
-opencypher-compliance run-all -c databases.yaml -o ./my-results
-```
-
-Alternatively, use a directory of individual config files:
-
-```bash
-opencypher-compliance run-all -d ./configs
-```
-
-Each database is run independently. If one is unreachable, the others still run. The exit code is 1 if any run failed.
-
 ### Generate HTML report
 
-After running tests against one or more databases, generate a self-contained HTML report that compares results side by side:
+After running tests, generate a self-contained HTML report that compares results side by side:
 
 ```bash
-# Run all, then generate report
-opencypher-compliance run-all -d ./configs
-opencypher-compliance report
-
-# Or run individually
-opencypher-compliance run -c neo4j.yaml
-opencypher-compliance run -c falkordb.yaml
+# Run all databases, then generate report
+opencypher-compliance run -c config.yaml
 opencypher-compliance report
 
 # Custom input/output paths, don't auto-open
@@ -219,7 +172,7 @@ The report is a single HTML file with no external dependencies. It includes:
 from opencypher_compliance import run_compliance
 
 results = run_compliance(
-    config={"database": {"adapter": "neo4j", "host": "localhost", "port": 7687,
+    config={"database": {"adapter": "bolt", "host": "localhost", "port": 7687,
                          "auth": {"username": "neo4j", "password": "test"}}},
 )
 print(f"Pass rate: {results['metadata']['pass_rate']}")
@@ -229,11 +182,9 @@ print(f"Pass rate: {results['metadata']['pass_rate']}")
 
 | Adapter | Database(s) | Install extra | Protocol |
 |---------|------------|---------------|----------|
-| `neo4j` | Neo4j, Memgraph, ArcadeDB | `[neo4j]` | Bolt |
+| `bolt` | Neo4j, Memgraph, ArcadeDB | `[bolt]` | Bolt |
 | `falkordb` | FalkorDB | `[falkordb]` | Redis |
 | `neptune` | Amazon Neptune | `[neptune]` | Bolt + IAM |
-| `age` | Apache AGE | `[age]` | PostgreSQL |
-| `nebula` | NebulaGraph | `[nebula]` | Thrift RPC |
 
 Each adapter is a thin wrapper (~20 lines) around the database's official Python package.
 
@@ -245,7 +196,7 @@ Each adapter is a thin wrapper (~20 lines) around the database's official Python
 {
   "metadata": {
     "database": "Neo4j Community 5.x",
-    "adapter": "neo4j",
+    "adapter": "bolt",
     "total_tests": 133,
     "passed": 129,
     "failed": 3,

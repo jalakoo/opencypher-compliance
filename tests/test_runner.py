@@ -253,7 +253,7 @@ class TestRunCompliance:
 
         meta = output["metadata"]
         assert meta["database"] == "Test DB"
-        assert meta["adapter"] == "neo4j"
+        assert meta["adapter"] == "bolt"
         assert meta["spec_version"] == "9"
         assert "timestamp" in meta
         assert meta["database_version"] == "MockDB/1.0"

@@ -17,9 +17,54 @@ app = typer.Typer(
 )
 
 
+def _run_single(
+    config_dict: dict | None,
+    *,
+    config_path: str | None = None,
+    output_dir: str,
+    format: str,
+    catalog_dir: str | None,
+    tag_list: list[str] | None,
+    type_list: list[str] | None,
+    verbose: bool,
+    quiet: bool,
+    fail_fast: bool,
+    cli_overrides: dict,
+) -> bool:
+    """Run compliance tests for a single database config. Returns True on success."""
+    from opencypher_compliance.runner import run_compliance
+    from opencypher_compliance.output import format_json, format_console, write_output
+
+    try:
+        results = run_compliance(
+            config=config_dict,
+            config_path=config_path,
+            catalog_dir=catalog_dir,
+            tags=tag_list,
+            types=type_list,
+            verbose=verbose and not quiet,
+            fail_fast=fail_fast,
+            cli_overrides=cli_overrides,
+        )
+    except Exception as e:
+        typer.echo(f"Error: {e}", err=True)
+        return False
+
+    if quiet:
+        typer.echo(format_json(results))
+    else:
+        files = write_output(results, output_dir=output_dir, format=format)
+        if not verbose:
+            typer.echo(format_console(results), err=True)
+        typer.echo("\nOutput written to:", err=True)
+        for f in files:
+            typer.echo(f"  {f}", err=True)
+    return True
+
+
 @app.command()
 def run(
-    config: Optional[Path] = typer.Option(None, "--config", "-c", help="Path to config.yaml"),
+    config: Optional[Path] = typer.Option(None, "--config", "-c", help="Path to config YAML with a databases list"),
     adapter: Optional[str] = typer.Option(None, "--adapter", "-a", help="Adapter name"),
     host: Optional[str] = typer.Option(None, "--host", help="Database host"),
     port: Optional[int] = typer.Option(None, "--port", help="Database port"),
@@ -32,54 +77,116 @@ def run(
     types: Optional[str] = typer.Option(None, "--types", help="Filter by element type (comma-separated)"),
     timeout: Optional[int] = typer.Option(None, "--timeout", help="Per-query timeout in seconds"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Show each test as it runs"),
-    quiet: bool = typer.Option(False, "--quiet", "-q", help="JSON results to stdout only"),
+    quiet: bool = typer.Option(False, "--quiet", "-q", help="JSON to stdout (single database via inline flags only)"),
     fail_fast: bool = typer.Option(False, "--fail-fast", help="Stop on first failure"),
+    report_flag: bool = typer.Option(False, "--report", "-r", help="Generate and open an HTML report after running"),
 ):
-    """Execute compliance tests against a target database."""
-    from opencypher_compliance.runner import run_compliance
-    from opencypher_compliance.output import format_json, write_output
+    """Execute compliance tests against one or more databases.
 
-    cli_overrides = {}
-    if adapter:
-        cli_overrides["adapter"] = adapter
-    if host:
-        cli_overrides["host"] = host
-    if port:
-        cli_overrides["port"] = port
-    if username:
-        cli_overrides["username"] = username
-    if password:
-        cli_overrides["password"] = password
-    if timeout:
-        cli_overrides["timeout"] = timeout
-
+    Use -c to provide a config file with a databases list. For quick
+    single-database runs, use inline flags (-a, --host, etc.) instead.
+    """
     tag_list = [t.strip() for t in tags.split(",")] if tags else None
     type_list = [t.strip() for t in types.split(",")] if types else None
 
-    try:
-        results = run_compliance(
-            config_path=str(config) if config else None,
+    if config:
+        # Config file path: always use load_multi_config, iterate all databases
+        from opencypher_compliance.config import load_multi_config
+
+        if quiet:
+            typer.echo("--quiet is not supported with config files; use inline flags instead", err=True)
+            raise typer.Exit(code=1)
+
+        try:
+            multi = load_multi_config(str(config))
+        except Exception as e:
+            typer.echo(f"Error: {e}", err=True)
+            raise typer.Exit(code=1)
+
+        cli_overrides = {}
+        if timeout:
+            cli_overrides["timeout"] = timeout
+
+        passed_count = 0
+        failed_count = 0
+
+        for cfg in multi:
+            db_name = cfg["database"].get("name", "unknown")
+            if len(multi) > 1:
+                typer.echo(f"\n{'='*60}", err=True)
+                typer.echo(f"Running: {db_name}", err=True)
+                typer.echo(f"{'='*60}", err=True)
+
+            ok = _run_single(
+                cfg,
+                output_dir=output_dir,
+                format=format,
+                catalog_dir=catalog_dir,
+                tag_list=tag_list,
+                type_list=type_list,
+                verbose=verbose,
+                quiet=False,
+                fail_fast=fail_fast,
+                cli_overrides=cli_overrides,
+            )
+            if ok:
+                passed_count += 1
+            else:
+                failed_count += 1
+
+        if len(multi) > 1:
+            typer.echo(f"\n{'='*60}", err=True)
+            typer.echo(
+                f"Completed: {passed_count} succeeded, {failed_count} failed "
+                f"out of {len(multi)} databases",
+                err=True,
+            )
+
+        if failed_count > 0:
+            raise typer.Exit(code=1)
+
+    else:
+        # Inline flags / env vars path (single database)
+        cli_overrides = {}
+        if adapter:
+            cli_overrides["adapter"] = adapter
+        if host:
+            cli_overrides["host"] = host
+        if port:
+            cli_overrides["port"] = port
+        if username:
+            cli_overrides["username"] = username
+        if password:
+            cli_overrides["password"] = password
+        if timeout:
+            cli_overrides["timeout"] = timeout
+
+        ok = _run_single(
+            None,
+            output_dir=output_dir,
+            format=format,
             catalog_dir=catalog_dir,
-            tags=tag_list,
-            types=type_list,
-            verbose=verbose and not quiet,
+            tag_list=tag_list,
+            type_list=type_list,
+            verbose=verbose,
+            quiet=quiet,
             fail_fast=fail_fast,
             cli_overrides=cli_overrides,
         )
-    except Exception as e:
-        typer.echo(f"Error: {e}", err=True)
-        raise typer.Exit(code=1)
+        if not ok:
+            raise typer.Exit(code=1)
 
-    if quiet:
-        typer.echo(format_json(results))
-    else:
-        files = write_output(results, output_dir=output_dir, format=format)
-        if not verbose:
-            from opencypher_compliance.output import format_console
-            typer.echo(format_console(results), err=True)
-        typer.echo("\nOutput written to:", err=True)
-        for f in files:
-            typer.echo(f"  {f}", err=True)
+    if report_flag:
+        import webbrowser
+        from opencypher_compliance.report import load_results_from_dir, write_report
+
+        results = load_results_from_dir(output_dir)
+        if results:
+            report_path = write_report(results, output_dir=output_dir)
+            typer.echo(f"Report written to {report_path}")
+            webbrowser.open(report_path.resolve().as_uri())
+        else:
+            typer.echo("No result files found to generate report", err=True)
 
 
 @app.command("list")
@@ -141,110 +248,6 @@ def validate(
         raise typer.Exit(code=1)
 
     typer.echo(f"Catalog valid: {len(tests)} tests across {len(set(t['type'] for t in tests))} types")
-
-
-@app.command("run-all")
-def run_all(
-    config: Optional[Path] = typer.Option(None, "--config", "-c", help="Config file with a 'databases' list"),
-    config_dir: Optional[str] = typer.Option(None, "--config-dir", "-d", help="Directory containing config YAML files"),
-    output_dir: str = typer.Option("./results", "--output", "-o", help="Output directory"),
-    format: str = typer.Option("both", "--format", "-f", help="Output format: json, csv, or both"),
-    catalog_dir: Optional[str] = typer.Option(None, "--catalog-dir", help="Path to test catalog directory"),
-    tags: Optional[str] = typer.Option(None, "--tags", help="Filter by tags (comma-separated)"),
-    types: Optional[str] = typer.Option(None, "--types", help="Filter by element type (comma-separated)"),
-    timeout: Optional[int] = typer.Option(None, "--timeout", help="Per-query timeout in seconds"),
-    verbose: bool = typer.Option(False, "--verbose", "-v", help="Show each test as it runs"),
-    fail_fast: bool = typer.Option(False, "--fail-fast", help="Stop on first failure"),
-):
-    """Run compliance tests for multiple databases.
-
-    Supply either a single config file with a 'databases' list (-c) or a
-    directory of individual config files (-d). If neither is given, looks
-    for a directory at ./configs.
-    """
-    from opencypher_compliance.config import load_multi_config
-    from opencypher_compliance.runner import run_compliance
-    from opencypher_compliance.output import format_console, write_output
-
-    # Build list of (label, config_dict) pairs
-    run_items: list[tuple[str, dict]] = []
-
-    if config:
-        # Single file with databases list
-        try:
-            multi = load_multi_config(str(config))
-        except Exception as e:
-            typer.echo(f"Error: {e}", err=True)
-            raise typer.Exit(code=1)
-        for cfg in multi:
-            run_items.append((cfg["database"].get("name", "unknown"), cfg))
-    else:
-        # Directory of config files
-        dir_path = Path(config_dir) if config_dir else Path("./configs")
-        if not dir_path.is_dir():
-            typer.echo(f"Config directory not found: {dir_path}", err=True)
-            raise typer.Exit(code=1)
-        config_files = sorted(dir_path.glob("*.yaml")) + sorted(dir_path.glob("*.yml"))
-        if not config_files:
-            typer.echo(f"No YAML config files found in {dir_path}", err=True)
-            raise typer.Exit(code=1)
-        for f in config_files:
-            run_items.append((f.name, {"_config_path": str(f)}))
-
-    tag_list = [t.strip() for t in tags.split(",")] if tags else None
-    type_list = [t.strip() for t in types.split(",")] if types else None
-
-    passed_count = 0
-    failed_count = 0
-
-    for label, cfg in run_items:
-        typer.echo(f"\n{'='*60}", err=True)
-        typer.echo(f"Running: {label}", err=True)
-        typer.echo(f"{'='*60}", err=True)
-
-        cli_overrides = {}
-        if timeout:
-            cli_overrides["timeout"] = timeout
-
-        try:
-            if "_config_path" in cfg:
-                results = run_compliance(
-                    config_path=cfg["_config_path"],
-                    catalog_dir=catalog_dir,
-                    tags=tag_list,
-                    types=type_list,
-                    verbose=verbose,
-                    fail_fast=fail_fast,
-                    cli_overrides=cli_overrides,
-                )
-            else:
-                results = run_compliance(
-                    config=cfg,
-                    catalog_dir=catalog_dir,
-                    tags=tag_list,
-                    types=type_list,
-                    verbose=verbose,
-                    fail_fast=fail_fast,
-                    cli_overrides=cli_overrides,
-                )
-        except Exception as e:
-            typer.echo(f"Error running {label}: {e}", err=True)
-            failed_count += 1
-            continue
-
-        files = write_output(results, output_dir=output_dir, format=format)
-        if not verbose:
-            typer.echo(format_console(results), err=True)
-        typer.echo("Output written to:", err=True)
-        for f in files:
-            typer.echo(f"  {f}", err=True)
-        passed_count += 1
-
-    typer.echo(f"\n{'='*60}", err=True)
-    typer.echo(f"Completed: {passed_count} succeeded, {failed_count} failed out of {len(run_items)} databases", err=True)
-
-    if failed_count > 0:
-        raise typer.Exit(code=1)
 
 
 @app.command()

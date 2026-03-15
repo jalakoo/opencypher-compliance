@@ -34,11 +34,9 @@ class CypherAdapter:
 
 
 ADAPTERS: dict[str, str] = {
-    "neo4j": "opencypher_compliance.adapters.neo4j.Neo4jAdapter",
+    "bolt": "opencypher_compliance.adapters.bolt.BoltAdapter",
     "falkordb": "opencypher_compliance.adapters.falkordb.FalkorDBAdapter",
     "neptune": "opencypher_compliance.adapters.neptune.NeptuneAdapter",
-    "age": "opencypher_compliance.adapters.age.AGEAdapter",
-    "nebula": "opencypher_compliance.adapters.nebula.NebulaAdapter",
 }
 
 

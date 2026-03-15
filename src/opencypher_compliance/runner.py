@@ -10,7 +10,7 @@ import threading
 
 from opencypher_compliance import __version__
 from opencypher_compliance.adapters import CypherAdapter, QueryResult, get_adapter
-from opencypher_compliance.catalog import load_catalog, extract_schema
+from opencypher_compliance.catalog import load_catalog
 from opencypher_compliance.comparator import compare_result
 from opencypher_compliance.config import load_config
 
@@ -178,10 +178,6 @@ def run_compliance(
                 f"at {host}:{port} — {e}"
             ) from e
 
-        # For NebulaGraph, create schema
-        if db_config["adapter"] == "nebula":
-            schema = extract_schema(tests)
-            adapter.create_schema(schema)
     else:
         adapter = adapter_instance
 

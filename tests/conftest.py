@@ -45,7 +45,7 @@ def sample_config():
     return {
         "database": {
             "name": "Test DB",
-            "adapter": "neo4j",
+            "adapter": "bolt",
             "host": "localhost",
             "port": 7687,
             "auth": {"username": "neo4j", "password": "test"},

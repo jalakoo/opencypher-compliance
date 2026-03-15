@@ -88,8 +88,6 @@ def validate_catalog(tests: list[dict]) -> list[str]:
 def extract_schema(tests: list[dict]) -> dict:
     """Extract labels, edge types, and properties from test catalog.
 
-    Used by NebulaGraph adapter to pre-create schema.
-
     Returns:
         {"tags": {"Person": {"name", "age"}, ...},
          "edges": {"KNOWS": set(), ...}}
