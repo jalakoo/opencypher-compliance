@@ -36,7 +36,6 @@ class CypherAdapter:
 ADAPTERS: dict[str, str] = {
     "bolt": "opencypher_compliance.adapters.bolt.BoltAdapter",
     "falkordb": "opencypher_compliance.adapters.falkordb.FalkorDBAdapter",
-    "neptune": "opencypher_compliance.adapters.neptune.NeptuneAdapter",
 }
 
 

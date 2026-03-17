@@ -2,6 +2,9 @@
 
 Measure graph database compliance against the **openCypher 9** specification.
 
+![openCypher Compliance Report](assets/report_2026_03_17.png)
+
+
 ## Table of Contents
 
 - [Installation](#installation)
@@ -12,6 +15,7 @@ Measure graph database compliance against the **openCypher 9** specification.
 - [HTML Report](#html-report)
 - [Output Format](#output-format)
 - [Development](#development)
+- [License](#license)
 
 ## Installation
 
@@ -20,7 +24,6 @@ Install the core package with the adapter extra for your database:
 ```bash
 pip install "opencypher-compliance[bolt]"         # Neo4j, Memgraph, ArcadeDB
 pip install "opencypher-compliance[falkordb]"     # FalkorDB
-pip install "opencypher-compliance[neptune]"      # Amazon Neptune
 pip install "opencypher-compliance[all]"          # All adapters
 ```
 
@@ -34,22 +37,62 @@ cd opencypher-compliance
 pip install -e ".[all]"
 ```
 
-The adapter extras install the required third-party driver for each database (e.g. `bolt` installs the `neo4j` driver, `falkordb`, `boto3`). The core package includes the adapter code but not the drivers — you'll get a `ModuleNotFoundError` at runtime if the driver isn't installed.
+The adapter extras install the required third-party driver for each database (e.g. `bolt` installs the `neo4j` driver, `falkordb` installs the `falkordb` driver). The core package includes the adapter code but not the drivers — you'll get a `ModuleNotFoundError` at runtime if the driver isn't installed.
 
 ## Quickstart
 
 ```bash
-# Test a single database
+# 1) Start from the sample config (edit values as needed)
+cp sample.config.yaml config.yaml
+
+# 2) Test a single database
 opencypher-compliance run -a bolt --host localhost --port 7687 -u neo4j -p test
 
-# Test multiple databases from one config file
+# 3) Test multiple databases from one config file
 opencypher-compliance run -c config.yaml
 
-# Run and open an HTML comparison report in one step
+# 4) Run and open an HTML comparison report in one step
 opencypher-compliance run -c config.yaml -r
 ```
 
 ## Configuration
+
+### Docker setup
+
+This project will include ready‑to‑use Docker commands / `docker-compose` snippets for common databases (Neo4j, Memgraph, FalkorDB, ArcadeDB).
+
+**Examples:**
+- **ArcadeDB**: Container with Bolt plugin and default db setup on port `7001`
+```
+docker run --rm \
+  -p 2480:2480 -p 2424:2424 -p 7001:7687 \
+  -e "JAVA_OPTS=-Darcadedb.server.rootPassword=playwithdata -Darcadedb.server.defaultDatabases=myDB[root] -Darcadedb.server.plugins=Bolt:com.arcadedb.bolt.BoltProtocolPlugin" \
+  arcadedata/arcadedb:latest
+```
+- **FalkorDB**: Redis‑compatible container with the FalkorDB module load on port `7002`
+```
+docker run -p 7002:6379 -it --rm falkordb/falkordb:latest
+```
+- **Memgraph**: Memgraph platform image with Bolt exposed on port `7003`
+```
+docker run -d \
+  --name memgraph-mage \
+  --network memgraph-net \
+  -p 7003:7687 \
+  -p 7444:7444 \
+  memgraph/memgraph-mage:latest
+```
+- **Neo4j**: Single instance container with Bolt exposed on `7004`
+```
+docker run \
+  --name neo4j-docker \
+  -p 7474:7474 -p 7473:7473 -p 7004:7687 \
+  -e NEO4J_AUTH=neo4j/abcd1234 \
+  -e NEO4J_ACCEPT_LICENSE_AGREEMENT=yes \
+  neo4j:5 
+```
+
+These examples will live in a dedicated `docker/` directory and be referenced here once finalized. For now, use your own Docker setup to expose the correct host/port for each database and point `config.yaml` at those values.
 
 ### Config file (config.yaml)
 
@@ -57,10 +100,26 @@ Config files use a `databases` list — even for a single database:
 
 ```yaml
 databases:
+  - name: "ArcadeDB"
+    adapter: "bolt"
+    host: "localhost"
+    port: 7001
+    auth: { username: "root", password: "playwithdata" }
+
+  - name: "FalkorDB"
+    adapter: "falkordb"
+    host: "localhost"
+    port: 7002
+
+  - name: "Memgraph"
+    adapter: "bolt"
+    host: "localhost"
+    port: 7003
+
   - name: "Neo4j"
     adapter: "bolt"
     host: "localhost"
-    port: 7687
+    port: 7004
     auth:
       username: "neo4j"
       password: "password"
@@ -70,16 +129,6 @@ databases:
     pre_run: "MATCH (n) DETACH DELETE n"
     post_run: "MATCH (n) DETACH DELETE n"
 
-  - name: "FalkorDB"
-    adapter: "falkordb"
-    host: "localhost"
-    port: 6379
-
-  - name: "ArcadeDB"
-    adapter: "bolt"
-    host: "localhost"
-    port: 7687
-    auth: { username: "root", password: "playwithdata" }
 ```
 
 Each entry supports: `adapter` (required), `name`, `host`, `port`, `auth`, `options`, `query_timeout`, `pre_run`, `post_run`.
@@ -184,7 +233,6 @@ print(f"Pass rate: {results['metadata']['pass_rate']}")
 |---------|------------|---------------|----------|
 | `bolt` | Neo4j, Memgraph, ArcadeDB | `[bolt]` | Bolt |
 | `falkordb` | FalkorDB | `[falkordb]` | Redis |
-| `neptune` | Amazon Neptune | `[neptune]` | Bolt + IAM |
 
 Each adapter is a thin wrapper (~20 lines) around the database's official Python package.
 
@@ -259,3 +307,7 @@ tests:
     expected_columns: ["x"]
     expected_rows: [[1]]
 ```
+
+## License
+
+This project is open source and available under the **MIT License**. See the `LICENSE` file at the repository root for full terms.

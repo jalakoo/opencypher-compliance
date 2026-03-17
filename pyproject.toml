@@ -32,12 +32,9 @@ dependencies = [
 [project.optional-dependencies]
 bolt = ["neo4j>=5.0"]
 falkordb = ["falkordb>=1.0"]
-neptune = ["neo4j>=5.0", "boto3", "neptune-python-utils"]
 all = [
     "neo4j>=5.0",
     "falkordb>=1.0",
-    "boto3",
-    "neptune-python-utils",
 ]
 dev = [
     "pytest>=7.0",

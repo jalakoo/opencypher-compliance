@@ -1,0 +1,40 @@
+databases:
+  # Example ArcadeDB instance
+  - name: "ArcadeDB (example)"
+    adapter: "bolt"
+    host: "localhost"
+    port: 7001
+    auth:
+      username: "root"
+      password: "playwithdata"
+    options:
+      database_name: "myDB"
+
+  # Example FalkorDB instance
+  - name: "FalkorDB (example)"
+    adapter: "falkordb"
+    host: "localhost"
+    port: 7002                      # Adjust to your container/instance port
+
+# Example Memgraph instance
+  - name: "Memgraph (example)"
+    adapter: "bolt"
+    host: "localhost"
+    port: 7003
+
+  # Example Neo4j database running over Bolt
+  - name: "Neo4j (example)"
+    adapter: "bolt"                 # One of: bolt, falkordb, ...
+    host: "localhost"               # Host where Neo4j is reachable
+    port: 7004                      # Bolt port (default 7687)
+    auth:
+      username: "neo4j"
+      password: "change-me"         # Replace with your real password
+    options:
+      database_name: "neo4j"        # Neo4j database name (5.x multi‑db)
+    query_timeout: 10               # Per‑query timeout in seconds
+    pre_run: "MATCH (n) DETACH DELETE n"   # Optional: clean DB before tests
+    post_run: "MATCH (n) DETACH DELETE n"  # Optional: clean DB after tests
+
+
+

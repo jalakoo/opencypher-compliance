@@ -54,7 +54,7 @@ class TestCypherAdapterBase:
 
 class TestAdapterRegistry:
     def test_all_adapters_registered(self):
-        expected = {"bolt", "falkordb", "neptune"}
+        expected = {"bolt", "falkordb"}
         assert set(ADAPTERS.keys()) == expected
 
     def test_unknown_adapter_raises(self):
