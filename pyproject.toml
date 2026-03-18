@@ -10,7 +10,7 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
 authors = [
-    {name = "OpenCypher Compliance Contributors"},
+    {name = "OpenCypher Compliance Contributors", email = "jalakoo@gmail.com"},
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -40,6 +40,10 @@ dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/jalakoo/opencypher-compliance"
+Repository = "https://github.com/jalakoo/opencypher-compliance"
 
 [project.scripts]
 opencypher-compliance = "opencypher_compliance.cli:app"

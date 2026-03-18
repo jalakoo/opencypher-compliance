@@ -2,7 +2,7 @@
 
 Measure graph database compliance against the **openCypher 9** specification.
 
-![openCypher Compliance Report](assets/report_2026_03_17.png)
+![openCypher Compliance Report](https://github.com/jalakoo/opencypher-compliance/blob/main/assets/report_2026_03_17.png)
 
 
 ## Table of Contents
@@ -69,10 +69,11 @@ docker run --rm \
   -e "JAVA_OPTS=-Darcadedb.server.rootPassword=playwithdata -Darcadedb.server.defaultDatabases=myDB[root] -Darcadedb.server.plugins=Bolt:com.arcadedb.bolt.BoltProtocolPlugin" \
   arcadedata/arcadedb:latest
 ```
-- **FalkorDB**: Redis‑compatible container with the FalkorDB module load on port `7002`
+- **FalkorDB**: Redis‑compatible container with the FalkorDB module load on port `7002`, also runs default browser UI on port 7011
 ```
-docker run -p 7002:6379 -it --rm falkordb/falkordb:latest
+docker run -p 7001:6379 -p 7011:3000 -it --rm falkordb/falkordb:latest
 ```
+
 - **Memgraph**: Memgraph platform image with Bolt exposed on port `7003`
 ```
 docker run -d \
